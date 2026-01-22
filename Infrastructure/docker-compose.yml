@@ -1,0 +1,19 @@
+version: '3.8'
+services:
+  # Le stockage S3 (MinIO) dont parle ton document [cite: 9, 13]
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+
+  # Le moteur de calcul Spark [cite: 11]
+  spark-master:
+    image: bitnami/spark:latest
+    ports:
+      - "8080:8080"
+      - "7077:7077"
