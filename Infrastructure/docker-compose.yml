@@ -1,19 +1,48 @@
-version: '3.8'
 services:
-  # Le stockage S3 (MinIO) dont parle ton document [cite: 9, 13]
+  # TES SERVICES QUI MARCHENT DÉJÀ (Spark et MinIO)
+  spark-master:
+    image: bitnami/spark:3.5.1
+    container_name: spark-master
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - ./../Scripts:/opt/spark-apps/scripts
+    environment:
+      - SPARK_MODE=master
+
+  spark-worker:
+    image: bitnami/spark:3.5.1
+    container_name: spark-worker
+    depends_on:
+      - spark-master
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+
   minio:
     image: minio/minio
+    container_name: minio
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
     command: server /data --console-address ":9001"
 
-  # Le moteur de calcul Spark [cite: 11]
-  spark-master:
-    image: bitnami/spark:latest
+  # ON AJOUTE JUSTE TRINO ICI
+  trino:
+    image: trinodb/trino:latest
+    container_name: trino
     ports:
-      - "8080:8080"
-      - "7077:7077"
+      - "8082:8080"
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog
+    # AJOUTE CE BLOC CI-DESSOUS
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
